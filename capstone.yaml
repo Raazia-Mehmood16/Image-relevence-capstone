@@ -1,0 +1,35 @@
+name: flyrank-capstone-imagerelevance
+description: AI Image Understanding & Content Matching Engine (FlyRank Backend Track capstone)
+
+run: |
+  pip install -r requirements.txt --break-system-packages
+  python scripts/seed_corpus.py
+  python -m alembic upgrade head
+  python scripts/seed_posts.py
+  python scripts/run_batch_job.py
+  uvicorn app.main:app --port 8000
+
+seed: |
+  python scripts/seed_corpus.py
+  python -m alembic upgrade head
+  python scripts/seed_posts.py
+  python scripts/run_batch_job.py
+
+test: pytest tests/ -v
+
+base_url: http://localhost:8000
+
+probes:
+  - name: "Probe 1 - batch job schema validity + low-confidence flagging"
+    request: "POST /jobs/classify-images"
+    then: "GET /images?status=flagged"
+  - name: "Probe 2 - fox post ranks fox image first"
+    request: "GET /posts/1/images"
+  - name: "Probe 3 - forced non-fox candidate on fox post is rejected"
+    request: "GET /posts/1/images?force_candidate_id=<a-non-fox-image-id>"
+  - name: "Probe 4 - post with no suitable image"
+    request: "GET /posts/<penguin-or-elephant-post-id>/images"
+  - name: "Probe 5 - eval precision"
+    request: "python scripts/eval.py"
+  - name: "Probe 6 - cost log"
+    request: "GET /cost-log/summary"

@@ -1,0 +1,17 @@
+# Optional: Postgres instead of the default SQLite (data/app.db). SQLite is the
+# default because it needs zero setup for a ~50-image corpus; switch DATABASE_URL
+# in .env to point at this instead if you want Postgres from day one.
+version: "3.8"
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: flyrank
+      POSTGRES_PASSWORD: flyrank
+      POSTGRES_DB: image_matching
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
